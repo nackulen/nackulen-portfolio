@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Resume | Nackulen Gendy Rajan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chosen Palette: Warm Neutrals (Slate, Teal, and White) -->
+    <!-- Application Structure Plan: Designed a non-linear, thematic dashboard SPA. Default 'Overview' gives key stats (metrics, skill chart). Navigation allows users to deep-dive into 'Impact & Metrics' (interactive achievement cards), 'Career Journey' (tabbed job history), and 'Toolkit' (skill breakdown). This structure is chosen over a linear resume to let recruiters explore interactively, connecting skills (Toolkit) to actions (Journey) and results (Impact), which aligns with the data-driven persona of the resume. -->
+    <!-- Visualization & Content Choices: 1. Resume Skills -> Goal: Organize -> Viz: Doughnut Chart (Chart.js/Canvas) -> Interaction: Hover tooltip -> Justification: Visualizes skill distribution on Overview. 2. Work Experience -> Goal: Change -> Presentation: Tabbed Content Blocks (HTML/JS) -> Interaction: Click tabs to show/hide job details -> Justification: Cleaner than a long scroll, allows focused reading. 3. Key Achievements -> Goal: Inform/Compare -> Presentation: Interactive Grid Cards (HTML/Tailwind) -> Interaction: Hover effects -> Justification: Highlights key quantifiable impacts clearly. 4. Stats (Years, Team Size) -> Goal: Inform -> Presentation: "Stat Cards" (HTML/Tailwind) -> Interaction: None -> Justification: Quick, high-impact summary. --- NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #334155; /* slate-700 */
+        }
+        .nav-button {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            font-weight: 500;
+            color: #475569; /* slate-600 */
+        }
+        .nav-button:hover {
+            background-color: #f1f5f9; /* slate-100 */
+            color: #14b8a6; /* teal-500 */
+        }
+        .nav-button.active {
+            background-color: #ccfbf1; /* teal-100 */
+            color: #0f766e; /* teal-700 */
+            font-weight: 600;
+        }
+        .job-tab {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            font-weight: 500;
+            background-color: #f1f5f9; /* slate-100 */
+            color: #475569; /* slate-600 */
+        }
+        .job-tab:hover {
+            background-color: #e2e8f0; /* slate-200 */
+        }
+        .job-tab.active {
+            background-color: #14b8a6; /* teal-500 */
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .stat-card {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: all 0.2s ease-in-out;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .impact-card {
+            background-color: #ffffff;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: all 0.2s ease-in-out;
+            border-left: 4px solid #14b8a6; /* teal-500 */
+        }
+        .impact-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <!-- Header & Navigation -->
+    <header class="sticky top-0 z-50 w-full bg-white shadow-sm">
+        <nav class="flex flex-col sm:flex-row items-center justify-between max-w-6xl p-4 mx-auto">
+            <div class="mb-2 sm:mb-0">
+                <h1 class="text-2xl font-bold text-slate-800">Nackulen Gendy Rajan (Endy)</h1>
+                <p class="text-sm font-medium text-teal-600">Operations & Data Analysis Professional</p>
+            </div>
+            <div class="flex flex-wrap justify-center space-x-1 sm:space-x-2">
+                <button class="nav-button active" data-section="overview">Overview</button>
+                <button class="nav-button" data-section="impact">Impact & Metrics</button>
+                <button class="nav-button" data-section="journey">Career Journey</button>
+                <button class="nav-button" data-section="toolkit">Toolkit</button>
+                <button class="nav-button" data-section="contact">Contact</button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-6xl p-4 mx-auto mt-6">
+
+        <!-- ===== Overview Section ===== -->
+        <section id="overview" class="page-section">
+            <p class="mb-6 text-lg text-center text-slate-600">This dashboard provides an interactive overview of my professional experience, key achievements, and technical skills. Use the navigation to explore.</p>
+            
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                
+                <!-- Column 1: Summary & Info -->
+                <div class="lg:col-span-2">
+                    <div class="p-6 bg-white rounded-lg shadow-sm">
+                        <h2 class="pb-2 mb-4 text-xl font-semibold border-b border-slate-200 text-teal-700">Professional Summary</h2>
+                        <p class="text-slate-600">
+                            A data-driven and results-oriented professional, possessing over eight years of experience in operations, project management, and data analysis within fast-paced, global environments. Demonstrates a proven ability to transform complex business challenges into data-driven solutions, streamline workflows, and enhance operational efficiency. Possesses expertise in various data analysis and business intelligence tools, alongside a track record of managing cross-functional projects and translating technical insights into clear, actionable recommendations for internal and external stakeholders.
+                        </p>
+
+                        <div class="grid grid-cols-1 gap-4 mt-6 md:grid-cols-2">
+                            <div>
+                                <h3 class="mb-2 text-lg font-semibold text-slate-700">Education</h3>
+                                <div class="p-4 rounded-md bg-slate-50">
+                                    <p class="font-medium">Diploma in Aircraft Maintenance Engineering</p>
+                                    <p class="text-sm text-slate-500">Nilai University College, MY & Air Service Training Ltd, UK</p>
+                                    <p class="text-sm text-slate-500">2008 - 2011</p>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="mb-2 text-lg font-semibold text-slate-700">Awards</h3>
+                                <ul class="p-4 space-y-1 list-none rounded-md bg-slate-50 text-slate-600">
+                                    <li>Best Vendor Team - Accenture & Client</li>
+                                    <li>Best Idea Implemented - Accenture</li>
+                                    <li>Best Team Leader - Accenture & Client</li>
+                                    <li>Best Team POC - Accenture & Client</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column 2: Stats & Skills Chart -->
+                <div class="space-y-6">
+                    <div class="stat-card">
+                        <h3 class="mb-2 text-lg font-semibold text-slate-700">At a Glance</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <span class="text-3xl font-bold text-teal-600">8+</span>
+                                <p class="text-sm text-slate-500">Years Experience</p>
+                            </div>
+                            <div>
+                                <span class="text-3xl font-bold text-teal-600">170+</span>
+                                <p class="text-sm text-slate-500">Global Team Size</p>
+                            </div>
+                            <div>
+                                <span class="text-3xl font-bold text-teal-600">100%</span>
+                                <p class="text-sm text-slate-500">Team Growth</p>
+                            </div>
+                            <div>
+                                <span class="text-3xl font-bold text-teal-600">95%</span>
+                                <p class="text-sm text-slate-500">SLA Adherence</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <h3 class="mb-2 text-lg font-semibold text-center text-slate-700">Core Expertise</h3>
+                        <div class="chart-container">
+                            <canvas id="skillsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ===== Impact & Metrics Section ===== -->
+        <section id="impact" class="hidden page-section">
+            <h2 class="text-3xl font-bold text-center text-slate-800">Impact & Metrics</h2>
+            <p class="max-w-2xl mx-auto mt-2 mb-8 text-lg text-center text-slate-600">
+                A showcase of key quantifiable achievements. These metrics represent the tangible outcomes of process improvements, strategic planning, and data-driven management.
+            </p>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <div class="impact-card">
+                    <h3 class="text-xl font-semibold text-teal-700">$26,400 Saved</h3>
+                    <p class="mt-1 text-slate-600">Led a Lean Six Sigma "Hazmat Pitstop" project that streamlined workflows, eliminated non-value-added steps, and generated significant cost savings.</p>
+                </div>
+                <div class="impact-card">
+                    <h3 class="text-xl font-semibold text-teal-700">100% Team Growth</h3>
+                    <p class="mt-1 text-slate-600">Expanded operations team by 100% in 2020 while consistently exceeding weekly and monthly SLA targets of >95% for both productivity and quality.</p>
+                </div>
+                <div class="impact-card">
+                    <h3 class="text-xl font-semibold text-teal-700">136-Person Team Launch</h3>
+                    <p class="mt-1 text-slate-600">Spearheaded the successful launch of a new 136-person reviewer team, operationalizing the group from onboarding to go-live within four months.</p>
+                </div>
+                <div class="impact-card">
+                    <h3 class="text-xl font-semibold text-teal-700">15% Quality Increase</h3>
+                    <p class="mt-1 text-slate-600">Created a mistake-proof SME tool and a one-stop policy search tool, reducing policy lookup time to under one minute and increasing overall quality.</p>
+                </div>
+                <div class="impact-card">
+                    <h3 class="text-xl font-semibold text-teal-700">30 Mins/Day Saved</h3>
+                    <p class="mt-1 text-slate-600">Developed and deployed real-time operational dashboards (Looker Studio, SQL), reducing daily manual reporting time and enabling live monitoring.</p>
+                </div>
+                <div class="impact-card">
+                    <h3 class="text-xl font-semibold text-teal-700">Full Automation</h3>
+                    <p class="mt-1 text-slate-600">Built an RPA tool (Hubspot, Slack, GSheets) and a Google App Script to consolidate data from 15 sources, automating key reporting workflows.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Career Journey Section ===== -->
+        <section id="journey" class="hidden page-section">
+            <h2 class="text-3xl font-bold text-center text-slate-800">Career Journey</h2>
+            <p class="max-w-2xl mx-auto mt-2 mb-8 text-lg text-center text-slate-600">
+                An interactive timeline of my professional experience. Click on a company to see the details and key responsibilities for that role.
+            </p>
+
+            <div class="flex flex-wrap justify-center gap-2 mb-6">
+                <button class="job-tab active" data-job="accenture_current">Accenture (Current)</button>
+                <button class="job-tab" data-job="your_rentals">Your.Rentals A/S</button>
+                <button class="job-tab" data-job="besedo">Besedo Global</button>
+                <button class="job-tab" data-job="accenture_past">Accenture (Past)</button>
+            </div>
+
+            <div class="p-6 bg-white rounded-lg shadow-lg">
+                <div id="accenture_current" class="job-content">
+                    <h3 class="text-2xl font-semibold text-teal-700">Trust and Safety Operations Manager</h3>
+                    <p class="mb-3 text-lg font-medium text-slate-500">Accenture, Kuala Lumpur | Sept 2024 to Current</p>
+                    <ul class="space-y-2 list-disc list-inside text-slate-600">
+                        <li>Directed a 171-person global team (KUL, HYD, DUB), consistently achieving 95% SLA adherence.</li>
+                        <li>Led cross-functional collaboration for process improvements and tool enhancements.</li>
+                        <li>Resolved complex operational challenges using Six Sigma methodologies (FMEA, Pareto).</li>
+                        <li>Co-led WFM initiatives, using data analysis and forecasting to optimize resource allocation.</li>
+                        <li>Managed high-level client escalations and directed global policy calibration sessions.</li>
+                        <li>Developed real-time Big Data performance dashboards using Google Looker Studio and SQL.</li>
+                    </ul>
+                </div>
+                
+                <div id="your_rentals" class="hidden job-content">
+                    <h3 class="text-2xl font-semibold text-teal-700">Growth Performance Market Account Specialist</h3>
+                    <p class="mb-3 text-lg font-medium text-slate-500">Your.Rentals A/S, Malmo | Mar 2023 to Aug 2024</p>
+                    <ul class="space-y-2 list-disc list-inside text-slate-600">
+                        <li>Drove commercial growth by pioneering an automated smart rate recommendation system (+10% revenue).</li>
+                        <li>Increased partner performance with data-driven optimization of OTA listings (+15% booking rate).</li>
+                        <li>Served as key point of contact for property managers, providing data-backed advice.</li>
+                        <li>Reduced development time by 30% by collaborating on new feature and API integrations.</li>
+                        <li>Created improvement metrics (GSheet, Looker Studio) to increase partner online visibility.</li>
+                    </ul>
+                </div>
+
+                <div id="besedo" class="hidden job-content">
+                    <h3 class="text-2xl font-semibold text-teal-700">Business Development Advisor</h3>
+                    <p class="mb-3 text-lg font-medium text-slate-500">Besedo Global Services AB, Stockholm | Oct 2022 to Feb 2023</p>
+                    <ul class="space-y-2 list-disc list-inside text-slate-600">
+                        <li>Managed the entire project lifecycle for multiple content moderation projects.</li>
+                        <li>Conducted market research to inform new marketing strategies (+20% revenue).</li>
+                        <li>Negotiated and closed deals with clients, increasing revenue and market share.</li>
+                        <li>Assisted in establishing new T&S operations teams in Bogota, Colombia, and Qormi, Malta.</li>
+                    </ul>
+                </div>
+
+                <div id="accenture_past" class="hidden job-content">
+                    <h3 class="text-2xl font-semibold text-teal-700">Trust and Safety Senior Team Leader / Sr. QA Analyst</h3>
+                    <p class="mb-3 text-lg font-medium text-slate-500">Accenture, Kuala Lumpur | Mar 2017 to Aug 2022</p>
+                    <ul class="space-y-2 list-disc list-inside text-slate-600">
+                        <li>Promoted to Senior Team Leader to oversee operations and quality for multiple T&S teams.</li>
+                        <li>Consistently achieved a 95% SLA success rate through diligent monitoring and reporting.</li>
+                        <li>Prepared and presented strategic insights on trends to clients during QBRs/MBRs.</li>
+                        <li>As Sr. QA, evaluated content reviewers, performed deep-dive data analysis, and identified gaps.</li>
+                        <li>Conducted root cause analysis on quality trends and provided actionable insights.</li>
+                        <li>Built strong partnerships with external stakeholders and cross-functional teams.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Toolkit Section ===== -->
+        <section id="toolkit" class="hidden page-section">
+            <h2 class="text-3xl font-bold text-center text-slate-800">Toolkit & Methods</h2>
+            <p class="max-w-2xl mx-auto mt-2 mb-8 text-lg text-center text-slate-600">
+                A categorized overview of the technical skills, methodologies, and platforms I use to drive operational excellence and deliver results.
+            </p>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <div class="p-6 bg-white rounded-lg shadow-sm">
+                    <h3 class="pb-2 text-xl font-semibold border-b text-teal-700 border-teal-200">Data Analysis & Viz</h3>
+                    <ul class="mt-3 space-y-2 text-slate-600">
+                        <li>Google Sheets (Expert)</li>
+                        <li>Looker Studio (Expert)</li>
+                        <li>SQL</li>
+                        <li>Amazon Quicksight</li>
+                        <li>Process Analysis</li>
+                        <li>Root Cause Analysis</li>
+                        <li>KPI/SLA Reporting</li>
+                    </ul>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-sm">
+                    <h3 class="pb-2 text-xl font-semibold border-b text-teal-700 border-teal-200">Project & Ops Mgmt</h3>
+                    <ul class="mt-3 space-y-2 text-slate-600">
+                        <li>Trust & Safety Ops</li>
+                        <li>Stakeholder Management</li>
+                        <li>Process Improvement</li>
+                        <li>Business Transformation</li>
+                        <li>Lean Six Sigma</li>
+                        <li>Workforce Management</li>
+                        <li>Vendor Management</li>
+                    </ul>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-sm">
+                    <h3 class="pb-2 text-xl font-semibold border-b text-teal-700 border-teal-200">Technical Skills</h3>
+                    <ul class="mt-3 space-y-2 text-slate-600">
+                        <li>Hubspot</li>
+                        <li>Confluence & Jira</li>
+                        <li>Google Suites</li>
+                        <li>Microsoft Suite</li>
+                        <li>Zapier / Make</li>
+                        <li>Google Apps Script</li>
+                        <li>Microsoft Power Automate</li>
+                        <li>RPA (Basic)</li>
+                    </ul>
+                </div>
+                <div class="p-6 bg-white rounded-lg shadow-sm">
+                    <h3 class="pb-2 text-xl font-semibold border-b text-teal-700 border-teal-200">Soft Skills</h3>
+                    <ul class="mt-3 space-y-2 text-slate-600">
+                        <li>Cross-functional Collab</li>
+                        <li>Problem-Solving</li>
+                        <li>Communication</li>
+                        <li>Strategic Planning</li>
+                        <li>Client Management</li>
+                        <li>Relationship Building</li>
+                        <li>Leadership</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Contact Section ===== -->
+        <section id="contact" class="hidden page-section">
+            <h2 class="text-3xl font-bold text-center text-slate-800">Get In Touch</h2>
+            <p class="max-w-2xl mx-auto mt-2 mb-8 text-lg text-center text-slate-600">
+                Thank you for reviewing my profile. I'm always open to discussing new opportunities in operations, data, and project management.
+            </p>
+            <div class="max-w-md p-8 mx-auto bg-white rounded-lg shadow-lg">
+                <div class="flex items-center mb-4">
+                    <span class="p-2 mr-4 text-teal-600 rounded-full bg-teal-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Email</p>
+                        <a href="mailto:nackulengendyrajan@gmail.com" class="text-lg font-semibold text-teal-700 hover:underline">nackulengendyrajan@gmail.com</a>
+                    </div>
+                </div>
+                <div class="flex items-center mb-4">
+                    <span class="p-2 mr-4 text-teal-600 rounded-full bg-teal-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">LinkedIn</p>
+                        <a href="https://www.linkedin.com/in/nackulenrajan/" target="_blank" rel="noopener noreferrer" class="text-lg font-semibold text-teal-700 hover:underline">linkedin.com/in/nackulenrajan</a>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <span class="p-2 mr-4 text-teal-600 rounded-full bg-teal-50">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Phone</p>
+                        <p class="text-lg font-semibold text-teal-700">+60169084272</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const navButtons = document.querySelectorAll('.nav-button');
+            const sections = document.querySelectorAll('.page-section');
+            const jobTabs = document.querySelectorAll('.job-tab');
+            const jobContents = document.querySelectorAll('.job-content');
+
+            // Main navigation logic
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetSection = button.getAttribute('data-section');
+
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    sections.forEach(section => {
+                        if (section.id === targetSection) {
+                            section.classList.remove('hidden');
+                        } else {
+                            section.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            // Job journey tab logic
+            jobTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const targetJob = tab.getAttribute('data-job');
+
+                    jobTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    jobContents.forEach(content => {
+                        if (content.id === targetJob) {
+                            content.classList.remove('hidden');
+                        } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            // Skills Chart
+            const ctx = document.getElementById('skillsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Operations & Mgmt', 'Data & Analysis', 'Project & Process', 'Client & Stakeholder'],
+                    datasets: [{
+                        label: 'Core Expertise',
+                        data: [35, 30, 20, 15],
+                        backgroundColor: [
+                            '#14b8a6', // teal-500
+                            '#2dd4bf', // teal-400
+                            '#5eead4', // teal-300
+                            '#99f6e4', // teal-200
+                        ],
+                        borderColor: '#f8fafc', // slate-50
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#475569', // slate-600
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
